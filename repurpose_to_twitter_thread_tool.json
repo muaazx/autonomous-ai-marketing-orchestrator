@@ -1,0 +1,114 @@
+{
+  "name": "YouTube — Tool - Repurpose Newsletter Into Twitter Daily News Thread",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "id": "d4d3f572-c07a-4279-b1d5-bc44093910c2",
+      "name": "Execute Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=YOUR_GEMINI_API_KEY_HERE",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": \"You are a social media manager for 'The Recap AI'. Repurpose the following newsletter content into a compelling, multi-tweet Twitter (X) thread:\\n\\n{{ $json.newsletterContent }}\\n\\nThread Requirements:\\n- Number of tweets: 5-8.\\n- Tweet 1: Hook, summary of the news, thread indicator (🧵).\\n- Tweets 2 to N: Summarize the key stories or insights. Use clear spacing, bullet points, and key statistics where relevant.\\n- Final Tweet: Call to action to subscribe, with a placeholder link.\\n- Constraints: Keep each tweet strictly under 280 characters.\\n- Tone: Professional, tech-focused, engaging. Return only the thread content, with tweets separated by double newlines.\"\n        }\n      ]\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        220,
+        240
+      ],
+      "id": "cd0b6bbf-3420-410a-9d95-2ee96de7eb25",
+      "name": "Generate Thread with Gemini"
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.item.json;\ntry {\n  const thread = response.candidates[0].content.parts[0].text;\n  return [{ json: { twitterThread: thread } }];\n} catch (error) {\n  return [{ json: { error: \"Failed to parse thread\", details: response } }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        240
+      ],
+      "id": "e516a249-14a0-4740-9a4f-561bcf704e6f",
+      "name": "Extract Thread"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "YOUR_SLACK_WEBHOOK_URL_HERE",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"🧵 **New Twitter Thread Draft Ready for Review**\\n\\n{{ $json.twitterThread }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        660,
+        240
+      ],
+      "id": "c6741b0b-66bf-4054-94fa-66a9c1482064",
+      "name": "Post Thread to Slack",
+      "onError": "continueRegularPath"
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Generate Thread with Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Thread with Gemini": {
+      "main": [
+        [
+          {
+            "node": "Extract Thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Thread": {
+      "main": [
+        [
+          {
+            "node": "Post Thread to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

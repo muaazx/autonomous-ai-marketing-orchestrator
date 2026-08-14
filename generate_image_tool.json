@@ -1,0 +1,156 @@
+{
+  "name": "YouTube — Tool - Generate Image",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "id": "a4d3f572-c07a-4279-b1d5-bc44093910c2",
+      "name": "Execute Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=YOUR_GEMINI_API_KEY_HERE",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": \"You are a graphic designer. Refine this image title '{{ $json.imageTitle }}' and context '{{ $json.imageContext }}' into a detailed, creative prompt for DALL-E 3. \\n\\nGuidelines for 'The Recap AI' visual style:\\n- Futuristic tech aesthetic, clean 3D illustration style or flat vector design.\\n- Vibrant colors with neon purple, blue, and teal accents.\\n- Minimalistic, uncluttered composition with a clear focal point.\\n- Absolutely NO text, letters, or words in the image.\\n- Return ONLY the final prompt text and nothing else. No intro or explanation.\"\n        }\n      ]\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        220,
+        240
+      ],
+      "id": "bd0b6bbf-3420-410a-9d95-2ee96de7eb22",
+      "name": "Refine Prompt with Gemini"
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.item.json;\ntry {\n  const prompt = response.candidates[0].content.parts[0].text.trim();\n  return [{ json: { dallePrompt: prompt } }];\n} catch (error) {\n  return [{ json: { error: \"Failed to parse prompt\", details: response } }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        240
+      ],
+      "id": "e516a249-14a0-4740-9a4f-561bcf704e6c",
+      "name": "Extract Prompt"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/images/generations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_OPENAI_API_KEY_HERE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"dall-e-3\",\n  \"prompt\": \"{{ $json.dallePrompt }}\",\n  \"n\": 1,\n  \"size\": \"1024x1024\",\n  \"quality\": \"standard\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        660,
+        240
+      ],
+      "id": "d6741b0b-66bf-4054-94fa-66a9c1482062",
+      "name": "Generate Image with DALL-E"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "YOUR_SLACK_WEBHOOK_URL_HERE",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"blocks\": [\n    {\n      \"type\": \"section\",\n      \"text\": {\n        \"type\": \"mrkdwn\",\n        \"text\": \"*🎨 New Marketing Image Generated*\\n*Title:* {{ $node[\\\"Execute Workflow Trigger\\\"].json.imageTitle }}\\n*Prompt:* {{ $node[\\\"Extract Prompt\\\"].json.dallePrompt }}\"\n      }\n    },\n    {\n      \"type\": \"image\",\n      \"image_url\": \"{{ $json.data[0].url }}\",\n      \"alt_text\": \"Generated Image\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        880,
+        240
+      ],
+      "id": "c6741b0b-66bf-4054-94fa-66a9c1482062",
+      "name": "Post Image to Slack",
+      "onError": "continueRegularPath"
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Refine Prompt with Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refine Prompt with Gemini": {
+      "main": [
+        [
+          {
+            "node": "Extract Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Prompt": {
+      "main": [
+        [
+          {
+            "node": "Generate Image with DALL-E",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Image with DALL-E": {
+      "main": [
+        [
+          {
+            "node": "Post Image to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

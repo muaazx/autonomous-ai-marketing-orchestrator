@@ -1,0 +1,84 @@
+{
+  "name": "The Recap AI — Content - Short Form News Script Generator",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "id": "c4d3f572-c07a-4279-b1d5-bc44093910c2",
+      "name": "Execute Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-pro:generateContent?key=YOUR_GEMINI_API_KEY_HERE",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": \"You are a short-form video scriptwriter for 'The Recap AI'. Generate an engaging 60-second video script for TikTok/Reels/Shorts based on the top AI news story for the date: {{ $json.date || $now.format('yyyy-MM-dd') }}.\\n\\nScript Requirements:\\n- Length: 130-150 words (approx. 60 seconds).\\n- Structure:\\n  - Hook (0-3s): High energy, attention-grabbing.\\n  - Body: Explains the news, why it matters, and visual hints.\\n  - CTA (Call to Action): 'Subscribe to The Recap AI'.\\n- Format: Include audio narration text and visual suggestions in brackets (e.g. '[Visual: Show Gemini interface]').\\n- Tone: Energetic, witty, authoritative yet casual.\\n- Avoid using markdown tables.\"\n        }\n      ]\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        220,
+        240
+      ],
+      "id": "cd0b6bbf-3420-410a-9d95-2ee96de7eb24",
+      "name": "Generate Script with Gemini"
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.item.json;\ntry {\n  const script = response.candidates[0].content.parts[0].text;\n  return [{ json: { script: script } }];\n} catch (error) {\n  return [{ json: { error: \"Failed to parse script\", details: response } }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        240
+      ],
+      "id": "e516a249-14a0-4740-9a4f-561bcf704e6e",
+      "name": "Extract Script"
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Generate Script with Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Script with Gemini": {
+      "main": [
+        [
+          {
+            "node": "Extract Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

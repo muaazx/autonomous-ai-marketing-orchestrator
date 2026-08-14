@@ -1,0 +1,130 @@
+{
+  "name": "YouTube — Tool - Generate Talking Avatar",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "id": "b4d3f572-c07a-4279-b1d5-bc44093910c2",
+      "name": "Execute Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "command": "=python \"d:\\\\n8n AUTOMATIONS\\\\Marketing Team Agent\\\\generate_avatar.py\" \"{{ $json.script.replace(/\"/g, '\\\\\"') }}\""
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        220,
+        240
+      ],
+      "id": "cd0b6bbf-3420-410a-9d95-2ee96de7eb23",
+      "name": "Execute Avatar Generator"
+    },
+    {
+      "parameters": {
+        "jsCode": "const stdout = $input.item.json.stdout;\nconst lines = stdout.split('\\n');\nlet videoPath = '';\nfor (let i = 0; i < lines.length; i++) {\n  if (lines[i].includes('Animation complete! Video generated at:')) {\n    videoPath = lines[i+1].trim();\n    break;\n  }\n}\nif (!videoPath) {\n  const nonEmptyLines = lines.map(l => l.trim()).filter(l => l.length > 0);\n  videoPath = nonEmptyLines[nonEmptyLines.length - 1];\n}\nreturn [{ json: { videoPath: videoPath } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        240
+      ],
+      "id": "e516a249-14a0-4740-9a4f-561bcf704e6d",
+      "name": "Parse Video Path"
+    },
+    {
+      "parameters": {
+        "filePath": "={{ $json.videoPath }}"
+      },
+      "type": "n8n-nodes-base.readBinaryFiles",
+      "typeVersion": 1,
+      "position": [
+        660,
+        240
+      ],
+      "id": "d6741b0b-66bf-4054-94fa-66a9c1482063",
+      "name": "Read Binary File"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#marketing-videos",
+          "mode": "list",
+          "cachedResultName": "#marketing-videos"
+        },
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "avatar_video.mp4",
+          "title": "Marketing Agent Talking Avatar Video"
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        240
+      ],
+      "id": "c6741b0b-66bf-4054-94fa-66a9c1482063",
+      "name": "Upload to Slack",
+      "onError": "continueRegularPath"
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Execute Avatar Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Avatar Generator": {
+      "main": [
+        [
+          {
+            "node": "Parse Video Path",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Video Path": {
+      "main": [
+        [
+          {
+            "node": "Read Binary File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Binary File": {
+      "main": [
+        [
+          {
+            "node": "Upload to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

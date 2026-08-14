@@ -1,0 +1,114 @@
+{
+  "name": "The Recap AI — Content - Newsletter Agent",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "id": "e44d372e-d007-4279-b1d5-bc44093910c2",
+      "name": "Execute Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-pro:generateContent?key=YOUR_GEMINI_API_KEY_HERE",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": \"You are the Lead Writer for 'The Recap AI' newsletter. Write a highly engaging, professional, and informative AI newsletter for the date: {{ $json[\\\"Date\\\"] || $now.format('yyyy-MM-dd') }}.\\n\\nHere is the content of the previous newsletter (do NOT repeat these topics, focus on new developments): {{ $json[\\\"Previous Newsletter Content\\\"] || 'N/A' }}.\\n\\nStructure your newsletter with:\\n1. A witty, short intro hook about the state of AI today.\\n2. 3 main stories: Summarize the news, why it matters, and the larger context.\\n3. Cool Tools Section: Highlight 2-3 interesting new AI tools/repos.\\n4. Quick Hits: 2-3 brief bullet points of other noteworthy news.\\n5. A closing sign-off.\\n\\nUse clean, professional markdown layout. Do not use tables.\"\n        }\n      ]\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        220,
+        240
+      ],
+      "id": "cd0b6bbf-3420-410a-9d95-2ee96de7eb22",
+      "name": "Generate Newsletter Content"
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.item.json;\ntry {\n  const text = response.candidates[0].content.parts[0].text;\n  return [{ json: { newsletterContent: text } }];\n} catch (error) {\n  return [{ json: { error: \"Failed to parse response\", details: response } }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        240
+      ],
+      "id": "f516a249-14a0-4740-9a4f-561bcf704e6c",
+      "name": "Extract Text"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "YOUR_SLACK_WEBHOOK_URL_HERE",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"📢 **New Newsletter Draft Ready for Review** (Date: {{ $node[\\\"Execute Workflow Trigger\\\"].json.Date || $now.format('yyyy-MM-dd') }})\\n\\n{{ $json.newsletterContent }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        660,
+        240
+      ],
+      "id": "e6741b0b-66bf-4054-94fa-66a9c1482062",
+      "name": "Post Draft to Slack",
+      "onError": "continueRegularPath"
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Generate Newsletter Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Newsletter Content": {
+      "main": [
+        [
+          {
+            "node": "Extract Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Text": {
+      "main": [
+        [
+          {
+            "node": "Post Draft to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

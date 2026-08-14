@@ -1,0 +1,75 @@
+{
+  "name": "YouTube — Tool - Email Research Report",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "id": "e4d3f572-c07a-4279-b1d5-bc44093910c2",
+      "name": "Execute Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.item.json;\nconst md = item.markdownReportContent || \"# Deep Research Report\\nNo content provided.\";\n\nfunction markdownToHtml(mdText) {\n  let html = mdText\n    // Headers\n    .replace(/^# (.*?)$/gm, '<h1 style=\"color: #4f46e5; font-family: \\'Outfit\\', sans-serif; font-size: 26px; margin-top: 24px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; font-weight: 700;\">$1</h1>')\n    .replace(/^## (.*?)$/gm, '<h2 style=\"color: #6366f1; font-family: \\'Outfit\\', sans-serif; font-size: 20px; margin-top: 20px; border-bottom: 1px solid #edf2f7; padding-bottom: 6px; font-weight: 600;\">$1</h2>')\n    .replace(/^### (.*?)$/gm, '<h3 style=\"color: #4338ca; font-family: \\'Outfit\\', sans-serif; font-size: 16px; margin-top: 16px; font-weight: 600;\">$1</h3>')\n    // Bold & Italic\n    .replace(/\\*\\*(.*?)\\*\\*/g, '<strong style=\"color: #1e1b4b; font-weight: 600;\">$1</strong>')\n    .replace(/\\*(.*?)\\*/g, '<em>$1</em>')\n    // Lists\n    .replace(/^\\s*-\\s+(.*?)$/gm, '<li style=\"margin-bottom: 8px; line-height: 1.6; color: #334155;\">$1</li>')\n    // Code blocks\n    .replace(/```([\\s\\S]*?)```/g, '<pre style=\"background: #f8fafc; border-left: 4px solid #4f46e5; padding: 12px; font-family: monospace; border-radius: 6px; overflow-x: auto; font-size: 13px; color: #0f172a;\"><code>$1</code></pre>')\n    .replace(/`(.*?)`/g, '<code style=\"background: #f1f5f9; padding: 2px 6px; font-family: monospace; border-radius: 4px; color: #e11d48; font-size: 14px;\">$1</code>')\n    // Blockquotes\n    .replace(/^\\>\\s+(.*?)$/gm, '<blockquote style=\"border-left: 4px solid #6366f1; margin: 12px 0; padding-left: 16px; color: #475569; font-style: italic;\">$1</blockquote>')\n    // Paragraphs (excluding header, list tags, etc.)\n    .replace(/^(?!<h|<li|<pre|<code|<block|<ul|<ol)(.*?)$/gm, '<p style=\"line-height: 1.6; color: #334155; margin-bottom: 16px;\">$1</p>');\n    \n  // Wrap list items in <ul>\n  html = html.replace(/(<li.*?>[\\s\\S]*?<\\/li>)/g, '<ul style=\"padding-left: 20px; margin-top: 8px; margin-bottom: 16px; list-style-type: disc;\">$1</ul>');\n  html = html.replace(/<\\/ul>\\s*<ul.*?>/g, '');\n  \n  return html;\n}\n\nconst formattedHtml = markdownToHtml(md);\n\nconst emailTemplate = `\n<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <title>Deep Research Report</title>\n  <link href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@600;700&display=swap\" rel=\"stylesheet\">\n</head>\n<body style=\"margin: 0; padding: 0; background-color: #f8fafc; font-family: \\'Inter\\', sans-serif;\">\n  <table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"background-color: #f8fafc; padding: 20px 0;\">\n    <tr>\n      <td align=\"center\">\n        <table width=\"600\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"background-color: #ffffff; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06); overflow: hidden; border: 1px solid #e2e8f0;\">\n          <!-- Header -->\n          <tr>\n            <td style=\"background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%); padding: 30px; text-align: center;\">\n              <h1 style=\"color: #ffffff; font-family: \\'Outfit\\', sans-serif; font-size: 24px; margin: 0; font-weight: 700; letter-spacing: -0.5px;\">The Recap AI</h1>\n              <p style=\"color: #e0e7ff; margin: 5px 0 0 0; font-size: 14px; font-weight: 400;\">Deep Research Intelligence Report</p>\n            </td>\n          </tr>\n          <!-- Content -->\n          <tr>\n            <td style=\"padding: 35px; background-color: #ffffff;\">\n              <div style=\"font-size: 15px; color: #334155; line-height: 1.6;\">\n                ${formattedHtml}\n              </div>\n            </td>\n          </tr>\n          <!-- Footer -->\n          <tr>\n            <td style=\"background-color: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #f1f5f9;\">\n              <p style=\"color: #64748b; font-size: 12px; margin: 0; font-family: \\'Inter\\', sans-serif;\">This report was automatically compiled by the Marketing Team AI Agent.</p>\n              <p style=\\\"color: #64748b; font-size: 12px; margin: 5px 0 0 0; font-family: \\'Inter\\', sans-serif;\\\">© 2026 The Recap AI. All rights reserved.</p>\n            </td>\n          </tr>\n        </table>\n      </td>\n    </tr>\n  </table>\n</body>\n</html>\n`;\n\nreturn [{\n  json: {\n    emailAddress: item.emailAddress || \"david@dlmholdings.com\",\n    subjectLine: item.subjectLine || \"The Recap AI - Research Report\",\n    htmlReport: emailTemplate\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        240
+      ],
+      "id": "e516a249-14a0-4740-9a4f-561bcf704e6f",
+      "name": "Markdown to HTML Template"
+    },
+    {
+      "parameters": {
+        "fromEmail": "agent@therecap.ai",
+        "toEmail": "={{ $json.emailAddress }}",
+        "subject": "={{ $json.subjectLine }}",
+        "html": "={{ $json.htmlReport }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [
+        440,
+        240
+      ],
+      "id": "d6741b0b-66bf-4054-94fa-66a9c1482064",
+      "name": "Send Email",
+      "onError": "continueRegularPath"
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Markdown to HTML Template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Markdown to HTML Template": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
